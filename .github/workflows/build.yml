@@ -1,1 +1,36 @@
+name: Build PSP
 
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: pspdev/pspdev:latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Unpack project archive
+        run: |
+          if [ -f village-life.zip ]; then unzip -o village-life.zip; fi
+
+      - name: Build EBOOT.PBP
+        run: |
+          SRC=.
+          if [ -f village-life/CMakeLists.txt ]; then SRC=village-life; fi
+          mkdir -p build
+          cd build
+          psp-cmake -DCMAKE_BUILD_TYPE=Release "../$SRC"
+          make
+
+      - name: Prepare PSP folder
+        run: |
+          mkdir -p dist/PSP/GAME/VillageLife
+          cp build/EBOOT.PBP dist/PSP/GAME/VillageLife/
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: VillageLife-PSP
+          path: dist/
+          if-no-files-found: error
